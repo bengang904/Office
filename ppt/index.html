@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-view="app">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Slides</title>
+    <meta name="description" content="Browser-based presentation editor for PowerPoint .pptx files." />
+    <meta name="theme-color" content="#c44730" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon-192.png" sizes="192x192" />
+    <style>
+      .ai-toggle, #ai-panel, .ai-panel, .cloud-banner, .home-prompt,
+      [aria-label="Write a presentation with AI"],
+      .apps-btn, .account-button, .account-avatar, puter-user-menu,
+      .apps-panel, .save-button { display: none !important; }
+    </style>
+    <script>
+      document.documentElement.dataset.view = 'app';
+      document.title = 'Slides';
+      (function (root) {
+        var theme = 'system';
+        try {
+          var saved = localStorage.getItem('presentation:theme') || localStorage.getItem('slides-home:theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+        } catch (e) {}
+        root.dataset.theme = theme;
+        var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        root.dataset.scheme = dark ? 'dark' : 'light';
+      })(document.documentElement);
+    </script>
+    <script type="module" crossorigin src="./assets/app-rc79G0ZI.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-CdFpRpxp.js">
+    <link rel="modulepreload" crossorigin href="./assets/launch-jCspzoat.js">
+    <link rel="stylesheet" crossorigin href="./assets/launch-I94I2lBs.css">
+  </head>
+  <body>
+    <noscript><p>Slides needs JavaScript to run.</p></noscript>
+    <div id="app"></div>
+    <script type="application/json" id="app-files">["./assets/main-yH1jSIrn.js","./assets/main-CU4WOHSh.css","./assets/rolldown-runtime-hePW80VL.js","./assets/preload-helper-CdFpRpxp.js","./assets/zoom-out-CTpEAoj1.js","./assets/options-2t9Zuml9.js"]</script>
+  </body>
+</html>

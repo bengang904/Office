@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#bf3f3f" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta
+      name="description"
+      content="Free, open-source PDF editor in your browser. Edit text, fill and sign forms, comment, redact, merge and split. Your files stay on your device. No sign-up."
+    />
+    <title>PDF Editor: Edit, Sign and Organize PDFs Online for Free</title>
+    <!-- Link previews. Crawlers need an absolute image URL. Its source is dev/og/pdf.html. -->
+    <script>
+      try {
+        const t = localStorage.getItem('pdf-editor:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+      // The theme in effect, for the homepage (src/home/home.js keeps it current).
+      document.documentElement.dataset.scheme =
+        document.documentElement.dataset.theme ||
+        (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      // Homepage or app, also before first paint. The homepage is for new visitors: not for
+      // people who are signed in, have opened the app before (anything it stored besides the
+      // theme, which the homepage can set too), installed it, came from Puter (puter.*
+      // parameters), or followed a link to the library or an "Open" link (?app).
+      (() => {
+        let app =
+          /[?&](app(?=[=&]|$)|puter\.)/.test(location.search) || location.hash === '#library';
+        try {
+          app ||=
+            navigator.standalone === true ||
+            !!window.matchMedia?.('(display-mode: standalone)').matches;
+          app ||= !!sessionStorage.getItem('puter.auth.token.v2');
+          for (let i = 0; !app && i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            app =
+              /^(pdf-editor:|puter\.auth\.token(\.v2)?$)/.test(key) && key !== 'pdf-editor:theme';
+          }
+        } catch {}
+        document.documentElement.dataset.view = 'app';
+        if (app) document.title = 'PDF Editor';
+      })();
+      // The SDK forwards desktop commands into DOM actions. Other windows (including a
+      // website that opened this tab) must not be able to operate the editor this way.
+      const desktopMessages = new Set([
+        'click',
+        'focus',
+        'drag',
+        'drop',
+        'itemsOpened',
+        'windowWillClose',
+        'pictureInPictureClosed',
+      ]);
+      window.addEventListener(
+        'message',
+        (event) => {
+          if (
+            desktopMessages.has(event.data?.msg) &&
+            !(
+              globalThis.puter?.env === 'app' &&
+              window.parent !== window &&
+              event.source === window.parent
+            )
+          )
+            event.stopImmediatePropagation();
+        },
+        true,
+      );
+    </script>
+
+    <script type="module" crossorigin src="./assets/index-52HcbJay.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-uBIymjUX.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BWDW9T73.css">
+    <style id="minimal-mode">
+      #home, .site-header, .site-footer, .apps-btn, .apps-panel, .account-label,
+      .user-menu-slot, puter-user-menu { display:none !important; }
+    </style>
+    <script>
+      // Remove non-local integrations from the visible interface. PDF editing remains local.
+      (() => {
+        const unwanted = /^(?:sign in(?: with puter)?|log ?in|save to puter|save a copy to puter|open from puter|ai assistant|ask ai|assistant)$/i;
+        const clean = root => {
+          if (!root || root.nodeType !== 1) return;
+          for (const el of [root, ...root.querySelectorAll('button,a,[role="button"],[role="menuitem"],puter-user-menu,.apps-btn')]) {
+            if (el.matches?.('puter-user-menu,.apps-btn,.apps-panel')) { el.remove(); continue; }
+            const label = (el.getAttribute?.('aria-label') || el.getAttribute?.('title') || el.innerText || '').trim().replace(/\s+/g,' ');
+            if (unwanted.test(label)) el.remove();
+          }
+        };
+        const start = () => { clean(document.body); new MutationObserver(records => records.forEach(r => r.addedNodes.forEach(clean))).observe(document.body,{childList:true,subtree:true}); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript><p class="noscript">PDF Editor needs JavaScript to run. Turn it on in your browser to open the app.</p></noscript>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <!-- Glass fills for the command icons (src/glass-icons.css, copied from the Spreadsheet app): top-lit gradients whose stops are the
+         --ico-* tokens, so every theme retints them. Not display:none, which would disable the gradients. -->
+    <svg class="ico-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+      <defs>
+        <linearGradient id="ico-g-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0.25" style="stop-color:var(--ico-paper-top)"/><stop offset="1" style="stop-color:var(--ico-paper)"/></linearGradient>
+        <linearGradient id="ico-g-blue-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-blue-soft-top)"/><stop offset="1" style="stop-color:var(--ico-blue-soft)"/></linearGradient>
+        <linearGradient id="ico-g-blue-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-blue-top)"/><stop offset="1" style="stop-color:var(--ico-blue-deep)"/></linearGradient>
+        <linearGradient id="ico-g-green-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-green-soft-top)"/><stop offset="1" style="stop-color:var(--ico-green-soft)"/></linearGradient>
+        <linearGradient id="ico-g-green-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-green-top)"/><stop offset="1" style="stop-color:var(--ico-green-deep)"/></linearGradient>
+        <linearGradient id="ico-g-red-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-red-soft-top)"/><stop offset="1" style="stop-color:var(--ico-red-soft)"/></linearGradient>
+        <linearGradient id="ico-g-red-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-red-top)"/><stop offset="1" style="stop-color:var(--ico-red-deep)"/></linearGradient>
+        <linearGradient id="ico-g-yellow-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-yellow-soft-top)"/><stop offset="1" style="stop-color:var(--ico-yellow-soft)"/></linearGradient>
+        <linearGradient id="ico-g-yellow-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-yellow-top)"/><stop offset="1" style="stop-color:var(--ico-yellow-deep)"/></linearGradient>
+        <linearGradient id="ico-g-amber-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-amber-soft-top)"/><stop offset="1" style="stop-color:var(--ico-amber-soft)"/></linearGradient>
+        <linearGradient id="ico-g-amber-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-amber-top)"/><stop offset="1" style="stop-color:var(--ico-amber-deep)"/></linearGradient>
+        <linearGradient id="ico-g-purple-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-purple-soft-top)"/><stop offset="1" style="stop-color:var(--ico-purple-soft)"/></linearGradient>
+        <linearGradient id="ico-g-purple-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-purple-top)"/><stop offset="1" style="stop-color:var(--ico-purple-deep)"/></linearGradient>
+      </defs>
+    </svg>
+    <div id="home" hidden>
+      <a class="home-skip" href="#home-main">Skip to content</a>
+
+      <header class="site-header" data-header>
+        <div class="container header-inner">
+          <a class="brand" href="#home"><img src="./assets/icon-64-DkHr9Bzl.png" width="28" height="28" alt="" /><span class="brand-name">PDF Editor</span></a>
+          <nav class="site-nav" aria-label="Main">
+            <ul role="list">
+              <li><a href="#tools">Tools</a></li>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#faq">FAQ</a></li>
+            </ul>
+          </nav>
+          <div class="header-actions">
+            <a class="icon-button" href="https://github.com/HeyPuter/everything" target="_blank" rel="noopener" aria-label="Source code on GitHub (opens in a new tab)" title="Source code on GitHub"><svg class="icon icon-solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg></a>
+            <a class="button button-primary button-small" href="./?app" data-open-app>Open PDF Editor</a>
+          </div>
+        </div>
+      </header>
+
+      <main id="home-main" tabindex="-1">
+        <section class="hero" aria-labelledby="hero-title">
+          <!-- At the two screen edges: a signature lifted off its form, and the pages of a document with one pulled out. -->
+          <div class="hero-art" aria-hidden="true">
+            <svg class="art art-left" viewBox="0 0 520 640" focusable="false"><path class="ln c-red" d="M-236 318L58.4 148L439.5 368L145.1 538z" /><path class="ln c-red" d="M-171.9 321L-42 246" style="stroke-width:4px" /><path class="ln thin c-red" d="M-133.8 343L-21.2 278L-0.4 290L-113 355zM-10.8 272L101.7 207L122.5 219L10 284zM-88.8 369L23.8 304L44.6 316L-68 381zM34.2 298L146.8 233L167.6 245L55 310zM20.3 432L35.9 423L51.5 432L35.9 441zM46.3 447L61.9 438L77.5 447L61.9 456z" /><path class="ln thin c-grey" d="M-142.5 338L-97.4 312M-19.5 267L25.5 241M-97.4 364L-52.4 338M25.5 293L70.6 267M-42 396L193.5 260M-23 407L212.6 271M-3.9 418L153.7 327M55.9 420.5L203.1 335.5M81.8 435.5L194.4 370.5" /><path class="ln c-red" d="M31.6 434.5L39.4 435L36.8 426.5M57.6 449.5L65.4 450L62.8 441.5" style="stroke-width:2px" /><path class="ln c-red" d="M139.9 501L304.4 406" /><path class="ln thin c-grey" d="M323.5 395L375.4 365" /><path class="ln c-blue" d="M84.4 469L249 374L304.4 406L139.9 501z" stroke-dasharray="6 5" /><path class="ln thin c-grey" d="M84.4 469L84.4 341M249 374L249 246M304.4 406L304.4 278M139.9 501L139.9 373" stroke-dasharray="1.5 7" /><path class="ln sheet c-blue" d="M84.4 341L249 246L304.4 278L139.9 373z" /><path class="ln c-blue" d="M98.4 349.8L100.9 351.8L103.9 353.6L107.4 355.2L111.4 356.6L115.7 357.7L120.3 358.5L125 359L129.9 359.1L134.8 358.9L139.7 358.3L144.3 357.4L148.8 356.1L152.9 354.5L156.7 352.6L160 350.5L162.8 348.1L165.2 345.6L166.9 343L168.1 340.3L168.8 337.6L168.9 334.9L168.4 332.3L167.5 329.8L166.1 327.5L164.2 325.4L162.1 323.5L159.6 321.9L157 320.6L154.2 319.6L151.3 318.9L148.5 318.5L145.7 318.4L143.2 318.7L140.8 319.2L138.8 320L137.1 320.9L135.8 322.1L134.9 323.5L134.5 324.9L134.6 326.4L135.2 328L136.3 329.5L137.9 330.9L139.9 332.3L142.3 333.5L145.1 334.6L148.3 335.4L151.7 336L155.3 336.4L159.1 336.5L163 336.3L166.9 335.9L170.7 335.2L174.5 334.2L178 333L181.4 331.5L184.4 329.9L187.2 328.1L189.6 326.1L191.5 324.1L193.1 322L194.3 319.8L195 317.7L195.3 315.6L195.3 313.6L194.8 311.7L194 310L192.9 308.4L191.6 307L190 305.8L188.3 304.9L186.5 304.2L184.6 303.7L182.8 303.4L181 303.4L179.3 303.6L177.8 304L176.5 304.5L175.5 305.2L174.7 306L174.3 306.9L174.2 307.8L174.4 308.8L175 309.8L176 310.7L177.2 311.6L178.8 312.3L180.7 313L182.9 313.5L185.3 313.9L187.9 314L190.6 314L193.5 313.8L196.4 313.5L199.3 312.9L202.2 312.1L205 311.2L207.7 310.1L210.2 308.9L212.6 307.5L214.7 306.1L216.6 304.6L218.2 303L219.5 301.4L220.6 299.9L221.3 298.3L221.8 296.8L222.1 295.4L222.1 294.1L221.8 292.9L221.4 291.8L220.8 290.8L220.1 290L219.3 289.4L218.4 288.9L217.5 288.5L216.6 288.3L215.8 288.3L215.1 288.3L214.4 288.5L213.9 288.7L213.6 289L213.5 289.4L213.5 289.8L213.8 290.2L214.2 290.6L214.9 291L215.8 291.3L216.9 291.6L218.2 291.8L219.6 291.9L221.2 291.9L222.9 291.8L224.7 291.6L226.5 291.3L228.4 290.8L230.4 290.3L232.3 289.7L234.1 289L235.9 288.2L237.6 287.3L239.2 286.4L240.7 285.4L242.1 284.4L243.3 283.5L244.4 282.5L245.3 281.5L246 280.6L246.6 279.7L247 278.9L248.3 277.3L249.4 276L250.3 275L251 274.2L251.5 273.7L251.9 273.4L252 273.4L252 273.7L251.8 274.1L251.4 274.8L250.8 275.6L250.1 276.7L249.2 277.9L248.1 279.4L246.9 281L245.5 282.7L243.9 284.6L242.2 286.7L240.4 288.8L238.4 291.1L236.2 293.6L233.9 296.1L231.4 298.7L228.8 301.4L226.1 304.2L223.3 307L220.3 309.9L217.1 312.9L213.9 315.9L210.5 318.9L207 322L203.4 325L199.7 328.1L195.8 331.2L191.9 334.2L187.8 337.2L183.6 340.2L179.4 343.2L175 346.1L170.5 348.9L177 345.6L183.5 342.3L190 339L196.3 335.7L202.7 332.3L208.9 328.9L215 325.4L220.9 321.8L226.8 318.1L232.5 314.4L238.1 310.6L243.5 306.7L248.8 302.7L254 298.7L259.1 294.6L264.1 290.4L269 286.2L273.8 282L278.6 277.8L283.4 273.5" style="stroke-width:2.25px" /><path class="fl c-blue" d="M80.4 337h8v8h-8zM245 242h8v8h-8zM300.4 274h8v8h-8zM135.9 369h8v8h-8z" /></svg>
+            <svg class="art art-right" viewBox="0 0 520 640" focusable="false"><path class="ln c-red" d="M536 92L615.7 138L512.6 197.5L432.9 151.5z" /><path class="ln c-red" d="M532.5 106L569.9 127.6" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M518.7 114L577.6 148M507.4 120.5L566.3 154.5M496.2 127L548.1 157M484.9 133.5L543.8 167.5M473.6 140L532.5 174M462.4 146.5L498.8 167.5" /><path class="ln c-red" d="M639.9 152L719.6 198L616.5 257.5L536.9 211.5z" /><path class="ln thin c-red" d="M639.9 164L698.8 198L659 221L600.1 187z" /><path class="ln thin c-grey" d="M588 194L646.9 228M577.6 200L636.5 234M567.2 206L607 229" /><path class="ln c-red" d="M743.8 212L823.5 258L720.5 317.5L640.8 271.5z" /><path class="ln c-red" d="M740.4 226L777.8 247.6" style="stroke-width:3px" /><path class="ln thin c-red" d="M728.3 233L787.1 267L742.1 293L683.2 259z" /><path class="ln thin c-grey" d="M717 239.5L775.9 273.5M705.7 246L764.6 280M694.5 252.5L753.4 286.5M757.7 250L712.7 276M670.2 266.5L711.8 290.5" /><path class="ln c-red" d="M408.7 165.5L488.4 211.5L385.3 271L305.6 225z" /><path class="ln c-red" d="M405.2 179.5L442.6 201.1" style="stroke-width:3px" /><path class="ln thin c-red" d="M374.1 199.5L381.8 204L355.9 219L348.1 214.5zM398.3 199.5L406.1 204L368 226L360.2 221.5zM405.2 209.5L413 214L380.1 233L372.3 228.5zM434.7 206.5L442.5 211L392.2 240L384.4 235.5z" /><path class="ln thin c-grey" d="M346.3 213.5L405.2 247.5M334.2 220.5L381 247.5" /><path class="ln c-red" d="M512.6 225.5L592.3 271.5L489.2 331L409.6 285z" /><path class="ln c-red" d="M509.2 239.5L546.6 261.1" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M495.3 247.5L554.2 281.5M484 254L542.9 288M472.8 260.5L524.7 290.5M461.5 267L520.4 301M450.3 273.5L509.2 307.5M439 280L475.4 301" /><path class="ln c-red" d="M616.5 285.5L696.2 331.5L593.2 391L513.5 345z" /><path class="ln thin c-red" d="M616.5 297.5L675.4 331.5L635.6 354.5L576.7 320.5z" /><path class="ln thin c-grey" d="M564.6 327.5L623.5 361.5M554.2 333.5L613.1 367.5M543.8 339.5L583.6 362.5" /><path class="ln c-red" d="M281.4 239L361.1 285L258 344.5L178.3 298.5z" /><path class="ln c-red" d="M277.9 253L315.3 274.6" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M264.1 261L323 295M252.8 267.5L311.7 301.5M241.6 274L293.5 304M230.3 280.5L289.2 314.5M219 287L277.9 321M207.8 293.5L244.1 314.5" /><path class="ln c-blue" d="M385.3 299L465 345L361.9 404.5L282.3 358.5z" stroke-dasharray="6 5" /><path class="ln c-red" d="M489.2 359L568.9 405L465.9 464.5L386.2 418.5z" /><path class="ln c-red" d="M485.8 373L523.2 394.6" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M471.9 381L530.8 415M460.7 387.5L519.5 421.5M449.4 394L501.4 424M438.1 400.5L497 434.5M426.9 407L485.8 441M415.6 413.5L452 434.5" /><path class="ln c-red" d="M154.1 312.5L233.8 358.5L130.7 418L51 372z" /><path class="ln thin c-red" d="M154.1 324.5L213 358.5L173.1 381.5L114.2 347.5z" /><path class="ln thin c-grey" d="M102.1 354.5L161 388.5M91.7 360.5L150.6 394.5M81.3 366.5L121.2 389.5" /><path class="ln c-red" d="M258 372.5L337.7 418.5L234.6 478L154.9 432z" /><path class="ln c-red" d="M254.5 386.5L292 408.1" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M240.7 394.5L299.6 428.5M229.4 401L288.3 435M218.2 407.5L270.1 437.5M206.9 414L265.8 448M195.7 420.5L254.5 454.5M184.4 427L220.8 448" /><path class="ln c-red" d="M361.9 432.5L441.6 478.5L338.5 538L258.9 492z" /><path class="ln c-red" d="M358.5 446.5L395.9 468.1" style="stroke-width:3px" /><path class="ln thin c-red" d="M0 0" /><path class="ln thin c-grey" d="M344.6 454.5L403.5 488.5M333.4 461L392.2 495M322.1 467.5L374.1 497.5M310.8 474L369.7 508M299.6 480.5L358.5 514.5M288.3 487L324.7 508" /><path class="ln thin c-grey" d="M385.3 299L385.3 183M465 345L465 229M361.9 404.5L361.9 288.5M282.3 358.5L282.3 242.5" stroke-dasharray="1.5 7" /><path class="ln sheet c-blue" d="M385.3 183L465 229L361.9 288.5L282.3 242.5z" /><path class="ln c-blue" d="M381.8 197L419.3 218.6" style="stroke-width:3px" /><path class="ln thin c-blue" d="M350.7 217L358.5 221.5L332.5 236.5L324.7 232zM374.9 217L382.7 221.5L344.6 243.5L336.8 239zM381.8 227L389.6 231.5L356.7 250.5L348.9 246zM411.3 224L419.1 228.5L368.9 257.5L361.1 253z" /><path class="ln thin c-grey" d="M323 231L381.8 265M310.8 238L357.6 265" /><path class="fl c-blue" d="M381.3 179h8v8h-8zM461 225h8v8h-8zM357.9 284.5h8v8h-8zM278.3 238.5h8v8h-8z" /></svg>
+          </div>
+          <div class="container">
+            <div class="hero-copy">
+              <h1 id="hero-title"><span class="hero-line">Free PDF editor.</span> <span class="hero-line hero-line-accent">Right in your browser.</span></h1>
+              <p class="hero-lede">Edit, sign and organize PDFs. Your files stay on your device.</p>
+              <a class="button button-primary button-large" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+            </div>
+
+            <div class="showcase" data-tabs>
+              <h2 class="sr-only">A look inside PDF Editor</h2>
+              <div class="tabs" role="tablist" aria-label="Choose a screen to preview">
+                <button class="tab" type="button" role="tab" id="tab-edit" aria-controls="panel-edit" aria-selected="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>Edit</button>
+                <button class="tab" type="button" role="tab" id="tab-comment" aria-controls="panel-comment" aria-selected="false" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg>Comment</button>
+                <button class="tab" type="button" role="tab" id="tab-sign" aria-controls="panel-sign" aria-selected="false" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284" /><path d="M3 21h18" /></svg>Sign</button>
+                <button class="tab" type="button" role="tab" id="tab-organize" aria-controls="panel-organize" aria-selected="false" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>Organize</button>
+                <button class="tab" type="button" role="tab" id="tab-redact" aria-controls="panel-redact" aria-selected="false" tabindex="-1"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M8 12h8v4H8z" fill="currentColor" /></svg>Redact</button>
+              </div>
+              <div class="panels">
+                <div class="panel is-active" role="tabpanel" id="panel-edit" aria-labelledby="tab-edit">
+                  <figure class="window">
+                    <div class="window-bar" aria-hidden="true">
+                      <span class="window-controls"><span class="window-dots"><i></i><i></i><i></i></span><span class="window-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span></span>
+                      <span class="window-url"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>pdf.puter.com</span>
+                    </div>
+                    <img class="shot-light" src="./assets/edit-light-1600-DH_ndNhP.webp" srcset="./assets/edit-light-960-DusbgWbb.webp 960w, ./assets/edit-light-1600-DH_ndNhP.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A report on cycling open in PDF Editor, with a paragraph above its bar chart being edited." loading="lazy" decoding="async" data-first />
+                    <img class="shot-dark" src="./assets/edit-dark-1600-CxhGaywe.webp" srcset="./assets/edit-dark-960-BsAtrX80.webp 960w, ./assets/edit-dark-1600-CxhGaywe.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A report on cycling open in PDF Editor, with a paragraph above its bar chart being edited." loading="lazy" decoding="async" data-first />
+                  </figure>
+                  <div class="panel-caption">
+                    <p><strong>Edit</strong> the text that is already on the page. Paragraphs wrap again as you type.</p>
+                    <a class="text-link" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+                  </div>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-comment" aria-labelledby="tab-comment">
+                  <figure class="window">
+                    <div class="window-bar" aria-hidden="true">
+                      <span class="window-controls"><span class="window-dots"><i></i><i></i><i></i></span><span class="window-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span></span>
+                      <span class="window-url"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>pdf.puter.com</span>
+                    </div>
+                    <img class="shot-light" src="./assets/comment-light-1600-DpXGdHEd.webp" srcset="./assets/comment-light-960-BpCETe5D.webp 960w, ./assets/comment-light-1600-DpXGdHEd.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A website design agreement under review, with highlights, a strikethrough, a sticky note and a list of comments from two people." loading="lazy" decoding="async" />
+                    <img class="shot-dark" src="./assets/comment-dark-1600-DIinNffL.webp" srcset="./assets/comment-dark-960-j5hBWAXf.webp 960w, ./assets/comment-dark-1600-DIinNffL.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A website design agreement under review, with highlights, a strikethrough, a sticky note and a list of comments from two people." loading="lazy" decoding="async" />
+                  </figure>
+                  <div class="panel-caption">
+                    <p><strong>Comment</strong> with notes, highlights, drawings and stamps, and reply to what others wrote.</p>
+                    <a class="text-link" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+                  </div>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-sign" aria-labelledby="tab-sign">
+                  <figure class="window">
+                    <div class="window-bar" aria-hidden="true">
+                      <span class="window-controls"><span class="window-dots"><i></i><i></i><i></i></span><span class="window-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span></span>
+                      <span class="window-url"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>pdf.puter.com</span>
+                    </div>
+                    <img class="shot-light" src="./assets/sign-light-1600-BNyYoSOS.webp" srcset="./assets/sign-light-960-D5uTiOPK.webp 960w, ./assets/sign-light-1600-BNyYoSOS.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="An equipment rental form with its fields filled in and a signature placed on the signature line." loading="lazy" decoding="async" />
+                    <img class="shot-dark" src="./assets/sign-dark-1600--sajZYW7.webp" srcset="./assets/sign-dark-960-CySO9Z4O.webp 960w, ./assets/sign-dark-1600--sajZYW7.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="An equipment rental form with its fields filled in and a signature placed on the signature line." loading="lazy" decoding="async" />
+                  </figure>
+                  <div class="panel-caption">
+                    <p><strong>Sign</strong> and fill in forms. Draw your signature, type it or upload a picture.</p>
+                    <a class="text-link" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+                  </div>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-organize" aria-labelledby="tab-organize">
+                  <figure class="window">
+                    <div class="window-bar" aria-hidden="true">
+                      <span class="window-controls"><span class="window-dots"><i></i><i></i><i></i></span><span class="window-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span></span>
+                      <span class="window-url"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>pdf.puter.com</span>
+                    </div>
+                    <img class="shot-light" src="./assets/organize-light-1600-BCOm0gcn.webp" srcset="./assets/organize-light-960-Do5Tf3l-.webp 960w, ./assets/organize-light-1600-BCOm0gcn.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="The eight pages of a report laid out in a grid, ready to be moved, rotated or removed." loading="lazy" decoding="async" />
+                    <img class="shot-dark" src="./assets/organize-dark-1600-B7cBMudU.webp" srcset="./assets/organize-dark-960-CrNKTnOp.webp 960w, ./assets/organize-dark-1600-B7cBMudU.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="The eight pages of a report laid out in a grid, ready to be moved, rotated or removed." loading="lazy" decoding="async" />
+                  </figure>
+                  <div class="panel-caption">
+                    <p><strong>Organize</strong> pages by dragging them. Rotate, insert, extract or delete any of them.</p>
+                    <a class="text-link" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+                  </div>
+                </div>
+                <div class="panel" role="tabpanel" id="panel-redact" aria-labelledby="tab-redact">
+                  <figure class="window">
+                    <div class="window-bar" aria-hidden="true">
+                      <span class="window-controls"><span class="window-dots"><i></i><i></i><i></i></span><span class="window-nav"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6" /></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6" /></svg></span></span>
+                      <span class="window-url"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>pdf.puter.com</span>
+                    </div>
+                    <img class="shot-light" src="./assets/redact-light-1600-BmYKw7VC.webp" srcset="./assets/redact-light-960-cEnGU6a7.webp 960w, ./assets/redact-light-1600-BmYKw7VC.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A witness statement in which names, addresses, phone numbers and email addresses have been redacted." loading="lazy" decoding="async" />
+                    <img class="shot-dark" src="./assets/redact-dark-1600-BVbxQ_iD.webp" srcset="./assets/redact-dark-960-DN1ToKY-.webp 960w, ./assets/redact-dark-1600-BVbxQ_iD.webp 1600w" sizes="(min-width: 1200px) 1134px, calc(100vw - 34px)" width="1600" height="900" alt="A witness statement in which names, addresses, phone numbers and email addresses have been redacted." loading="lazy" decoding="async" />
+                  </figure>
+                  <div class="panel-caption">
+                    <p><strong>Redact</strong> names, numbers and pictures. They are removed from the file, not covered.</p>
+                    <a class="text-link" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <script>
+          // The first screenshot is on screen from the start: load the shown theme's
+          // now. Left lazy in the markup, it costs people who skip the homepage nothing.
+          (function (root) {
+            var img = root.dataset.view === 'home' && document.querySelector('.shot-' + root.dataset.scheme + '[data-first]');
+            if (img) { img.fetchPriority = 'high'; img.loading = 'eager'; }
+          })(document.documentElement);
+        </script>
+
+        <section class="section" id="tools" aria-labelledby="tools-title">
+          <div class="container">
+            <header class="section-header">
+              <h2 id="tools-title">Whatever your PDF needs.</h2>
+              <p>From a one-page form to a thousand-page file, with every tool in one place.</p>
+            </header>
+            <ul class="posters" role="list">
+              <li class="poster" data-tone="blue">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><rect class="paper" x="40" y="20" width="240" height="180" rx="4" /><path class="ln c" d="M60 42h74" style="stroke-width:4px" /><rect class="f2" x="192" y="62" width="68" height="60" rx="2" /><path class="f3" d="M192 108l20 -22l16 16l12 -10l20 18v10a2 2 0 0 1 -2 2h-64a2 2 0 0 1 -2 -2z" /><circle class="paper" cx="244" cy="77" r="5" /><rect class="f1" x="54" y="58" width="122" height="68" /><path class="ln c" d="M62 72h104M62 86h96M62 100h104M62 114h46" style="stroke-width:2.5px" /><path class="ln c" d="M115 107.5v13" style="stroke-width:2px" /><path class="paper" d="M50.5 54.5h7v7h-7z" /><path class="paper" d="M172.5 54.5h7v7h-7z" /><path class="paper" d="M172.5 122.5h7v7h-7z" /><path class="paper" d="M50.5 122.5h7v7h-7z" /><path class="ln c" d="M60 146h200M60 160h184" style="stroke-width:2.5px" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Text and pictures</p>
+                  <h3>Editing</h3>
+                  <p class="poster-text">Rewrite a paragraph, replace a picture or move a shape. Add text, links, headers, page numbers and watermarks.</p>
+                </div>
+              </li>
+              <li class="poster" data-tone="amber">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><rect class="paper" x="34" y="20" width="162" height="180" rx="4" /><path class="ln c" d="M52 42h60" style="stroke-width:4px" /><rect class="f3 bare" x="84" y="55" width="78" height="14" /><path class="ln c" d="M52 62h126M52 78h118M52 94h126M52 110h72M52 134h126M52 150h104" style="stroke-width:2.5px" /><path class="ln c thin" d="M162 62h34" stroke-dasharray="3 3" /><rect class="paper" x="196" y="34" width="96" height="56" rx="8" /><circle class="f3" cx="212" cy="50" r="6" /><path class="ln c" d="M226 50h30M208 66h70M208 78h44" style="stroke-width:2.5px" /><rect class="paper" x="212" y="98" width="80" height="44" rx="8" /><circle class="f2" cx="227" cy="113" r="6" /><path class="ln c" d="M241 113h24M223 129h52" style="stroke-width:2.5px" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Review</p>
+                  <h3>Comments</h3>
+                  <p class="poster-text">Notes, highlights, drawings, shapes and stamps, with replies and a status. Other PDF readers show them too.</p>
+                </div>
+              </li>
+              <li class="poster" data-tone="green">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><rect class="paper" x="44" y="18" width="232" height="180" rx="4" /><path class="ln c" d="M62 36h34M172 36h26" style="stroke-width:2.5px" /><rect class="f1" x="62" y="43" width="96" height="18" rx="2" /><rect class="f1" x="172" y="43" width="86" height="18" rx="2" /><path class="ln c" d="M70 52h52M180 52h38" style="stroke-width:2.5px" /><rect class="f3" x="62" y="76" width="13" height="13" rx="2" /><path class="ln c" d="M65.3 82.7l2.4 2.5l4.4 -5" style="stroke-width:2px" /><path class="ln c" d="M84 82.5h62" style="stroke-width:2.5px" /><rect class="paper" x="62" y="97" width="13" height="13" rx="2" /><path class="ln c" d="M84 103.5h46" style="stroke-width:2.5px" /><circle class="paper" cx="179" cy="82.5" r="6.5" /><circle class="solid bare" cx="179" cy="82.5" r="3" /><circle class="paper" cx="179" cy="103.5" r="6.5" /><path class="ln c" d="M194 82.5h44M194 103.5h30" style="stroke-width:2.5px" /><path class="ln c" d="M61.1 134L60.8 135.8L60.7 137.7L60.9 139.6L61.4 141.6L62.1 143.5L63 145.3L64.2 147L65.6 148.6L67.2 150L69 151.1L70.9 152.1L73 152.7L75.1 153.2L77.2 153.3L79.3 153.2L81.4 152.8L83.4 152.2L85.3 151.4L87.1 150.3L88.7 149.1L90.2 147.7L91.4 146.1L92.4 144.5L93.2 142.9L93.7 141.2L94 139.5L94.1 137.9L93.9 136.4L93.6 135L93.1 133.8L92.4 132.7L91.6 131.8L90.6 131.2L89.6 130.7L88.5 130.5L87.5 130.5L86.4 130.7L85.4 131.2L84.5 131.8L83.7 132.7L83.1 133.7L82.6 134.8L82.3 136L82.1 137.4L82.2 138.8L82.5 140.2L83 141.6L83.7 143L84.6 144.3L85.7 145.5L86.9 146.6L88.3 147.6L89.9 148.4L91.5 149L93.2 149.4L95 149.7L96.8 149.8L98.6 149.6L100.3 149.3L102 148.9L103.6 148.2L105 147.4L106.4 146.5L107.6 145.5L108.6 144.4L109.4 143.3L110.1 142.1L110.6 141L110.8 139.8L111 138.7L110.9 137.7L110.7 136.7L110.4 135.9L109.9 135.2L109.4 134.6L108.7 134.2L108.1 134L107.3 133.8L106.6 133.9L106 134.1L105.3 134.4L104.8 134.9L104.3 135.5L104 136.2L103.7 137L103.6 137.8L103.7 138.7L103.9 139.7L104.3 140.6L104.8 141.5L105.5 142.4L106.3 143.3L107.2 144L108.3 144.7L109.5 145.3L110.8 145.8L112.1 146.2L113.5 146.4L114.9 146.5L116.3 146.5L117.7 146.4L119 146.2L120.3 145.8L121.6 145.4L122.7 144.9L123.7 144.3L124.7 143.7L125.5 143L126.1 142.3L126.7 141.6L127.1 140.9L127.4 140.2L127.6 139.5L127.7 138.9L127.6 138.4L127.5 138L127.3 137.6L127.1 137.3L126.8 137.1L126.5 137L126.2 136.9L125.9 137L125.7 137.2L125.4 137.4L125.3 137.7L125.2 138L125.2 138.5L125.2 138.9L125.4 139.4L125.7 139.9L126 140.4L126.5 140.9L127 141.3L127.7 141.8L128.4 142.2L129.2 142.5L130 142.8L130.9 143.1L131.9 143.3L132.8 143.4L133.8 143.5L134.7 143.5L135.7 143.4L136.6 143.3L137.5 143.2L138.3 143L139.1 142.7L139.8 142.5L140.4 142.2L140.9 141.9L142.1 141.4L143.1 141.1L143.8 140.8L144.4 140.6L144.8 140.5L145 140.5L145.1 140.5L145 140.6L144.7 140.8L144.2 141L143.6 141.3L142.9 141.6L142 142L140.9 142.5L139.8 142.9L138.5 143.4L137 144L135.5 144.5L133.9 145.1L132.1 145.7L130.2 146.3L128.3 147L126.3 147.6L124.1 148.3L121.9 148.9L119.7 149.5L117.3 150.2L114.9 150.8L112.5 151.4L109.9 151.9L107.4 152.5L104.8 153L102.1 153.5L99.5 153.9L96.8 154.3L94.1 154.7L91.3 155L88.6 155.3L85.9 155.5L83.1 155.6L86.7 155.9L90.2 156.1L93.8 156.3L97.3 156.5L100.9 156.6L104.4 156.7L108 156.7L111.5 156.7L115.1 156.5L118.6 156.3L122.2 156L125.7 155.6L129.3 155.1L132.8 154.5L136.4 153.9L140 153.2L143.5 152.5L147.1 151.8L150.6 151L154.2 150.2" style="stroke-width:2px" /><path class="ln c" d="M62 162h112M190 162h68" /><path class="ln c" d="M196 152h44" style="stroke-width:2.5px" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Paperwork</p>
+                  <h3>Forms and signatures</h3>
+                  <p class="poster-text">Fill in forms, or build your own with text fields, check boxes and lists. Sign by hand or with a digital ID.</p>
+                </div>
+              </li>
+              <li class="poster" data-tone="teal">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><rect class="paper" x="26" y="78" width="46" height="60" rx="2" /><rect class="f2" x="34" y="87" width="30" height="20" /><path class="ln c thin" d="M34 116h30M34 124h22" /><rect class="paper" x="84" y="78" width="46" height="60" rx="2" /><path class="ln c" d="M92 90h20" style="stroke-width:3px" /><path class="ln c thin" d="M92 101h30M92 109h30M92 117h30M92 125h18" /><rect class="ln c" x="142" y="78" width="46" height="60" rx="2" stroke-dasharray="5 4" /><rect class="paper" x="200" y="78" width="46" height="60" rx="2" /><path class="ln c" d="M208 90h20" style="stroke-width:3px" /><path class="ln c thin" d="M208 101h30M208 109h30M208 117h30M208 125h18" /><rect class="paper" x="258" y="78" width="46" height="60" rx="2" /><rect class="f2" x="266" y="87" width="30" height="20" /><path class="ln c thin" d="M266 116h30M266 124h22" /><path class="ln c" d="M252 72v72" style="stroke-width:3px" /><g transform="rotate(5 206 56)"><rect class="paper" x="184" y="22" width="46" height="60" rx="2" /><rect class="f2" x="193" y="52" width="7" height="18" /><rect class="f2" x="204" y="42" width="7" height="28" /><rect class="f2" x="215" y="34" width="7" height="36" /></g><path class="ln c" d="M165 72v-18a10 10 0 0 1 10 -10h4" stroke-dasharray="3 4" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Organizing</p>
+                  <h3>Pages</h3>
+                  <p class="poster-text">Merge files, split them, and reorder, rotate or crop pages. Apply the same change to many PDFs in one go.</p>
+                </div>
+              </li>
+              <li class="poster" data-tone="purple">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><g transform="rotate(-5 90 92)"><rect class="f2" x="34" y="26" width="116" height="134" rx="2" /><path class="ln c" d="M48 46h46" style="stroke-width:4px" /><path class="ln c" d="M48 66h22.9M78.8 66h29.9M116.64 66h15.8M48 83h17.6M73.52 83h37M118.4 83h14.1M48 100h31.7M87.6 100h17.6M113.12 100h21.1M48 117h24.6M80.56 117h26.4" style="stroke-width:2.5px" /><rect class="f3 bare" x="48" y="130" width="46" height="18" /></g><path class="ln c" d="M162 92h18m-6 -6l6 6l-6 6" /><rect class="paper" x="192" y="24" width="112" height="134" rx="2" /><rect class="f1" x="201" y="36" width="52" height="12" rx="1" /><path class="ln c" d="M205 42h44" style="stroke-width:4px" /><rect class="f1" x="201" y="58" width="27.9" height="12" rx="1" /><rect class="f1" x="231.8" y="58" width="34.9" height="12" rx="1" /><rect class="f1" x="269.6" y="58" width="20.8" height="12" rx="1" /><rect class="f1" x="201" y="75" width="22.6" height="12" rx="1" /><rect class="f1" x="226.5" y="75" width="42" height="12" rx="1" /><rect class="f1" x="271.4" y="75" width="19.1" height="12" rx="1" /><rect class="f1" x="201" y="92" width="36.7" height="12" rx="1" /><rect class="f1" x="240.6" y="92" width="22.6" height="12" rx="1" /><rect class="f1" x="266.1" y="92" width="26.1" height="12" rx="1" /><rect class="f1" x="201" y="109" width="29.6" height="12" rx="1" /><rect class="f1" x="233.6" y="109" width="31.4" height="12" rx="1" /><path class="ln c" d="M204 64h21.9M234.8 64h28.9M272.6 64h14.8M204 81h16.6M229.5 81h36M274.4 81h13.1M204 98h30.7M243.6 98h16.6M269.1 98h20.1M204 115h23.6M236.6 115h25.4" style="stroke-width:2.5px" /><rect class="f3 bare" x="203" y="130" width="46" height="18" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Text recognition</p>
+                  <h3>Scans</h3>
+                  <p class="poster-text">Make scanned pages in English searchable and their text selectable. It all happens on your device.</p>
+                </div>
+              </li>
+              <li class="poster" data-tone="red">
+                <div class="poster-stage"><svg class="poster-art" viewBox="0 0 320 180" aria-hidden="true" focusable="false"><rect class="paper" x="52" y="18" width="216" height="180" rx="4" /><path class="ln c" d="M72 40h70" style="stroke-width:4px" /><path class="ln c" d="M72 62h30" style="stroke-width:2.5px" /><path class="solid bare" d="M112 56h78v12h-78z" /><path class="ln c" d="M200 62h48M72 80h86" style="stroke-width:2.5px" /><path class="solid bare" d="M168 74h46v12h-46z" /><path class="ln c" d="M224 80h20M72 98h176" style="stroke-width:2.5px" /><path class="solid bare" d="M72 110h58v12h-58z" /><path class="ln c" d="M140 116h92" style="stroke-width:2.5px" /><rect class="f2" x="149" y="133" width="66" height="14" /><path class="ln c" d="M72 140h68M152 140h60M224 140h24M72 158h22" style="stroke-width:2.5px" /><rect class="f2" x="103" y="151" width="50" height="14" /><path class="ln c" d="M106 158h44M162 158h70" style="stroke-width:2.5px" /></svg></div>
+                <div class="poster-body">
+                  <p class="poster-kind">Privacy</p>
+                  <h3>Redaction</h3>
+                  <p class="poster-text">Search for names, phone numbers or email addresses and remove them for good. Add a password when you share.</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section ink section-features" id="features" aria-labelledby="features-title">
+          <!-- A scanned page, and above it the layer of text that recognition adds. -->
+          <svg class="art fi-art" viewBox="0 0 400 300" aria-hidden="true" focusable="false"><path class="ln c-red" d="M192 112L372.1 216L230.1 298L50 194z" /><path class="ln c-grey" d="M141.8 159L181.6 182M193.7 189L247.4 220M259.5 227L292.5 246M122.7 170L172.9 199M185.1 206L211.1 221M223.2 228L268.2 254M103.7 181L133.1 198M145.2 205L205.9 240M218 247L256.1 269M84.6 192L138.3 223M150.4 230L186.8 251" style="stroke-width:3px" /><path class="ln thin c-red" d="M193.7 129L342.7 215L308 235L159.1 149z" /><path class="ln thin c-grey" d="M192 112L192 2M372.1 216L372.1 106M230.1 298L230.1 188M50 194L50 84" stroke-dasharray="1.5 7" /><path class="ln c-amber" d="M192 2L372.1 106L230.1 188L50 84z" stroke-dasharray="6 5" /><path class="ln sheet c-amber" d="M145.2 44L190.3 70L178.1 77L133.1 51zM197.2 74L256.1 108L244 115L185.1 81zM263 112L301.1 134L289 141L250.9 119zM126.2 55L181.6 87L169.5 94L114.1 62zM188.5 91L219.7 109L207.6 116L176.4 98zM226.6 113L276.9 142L264.7 149L214.5 120zM107.1 66L141.8 86L129.6 93L95 73zM148.7 90L214.5 128L202.4 135L136.6 97zM221.4 132L264.7 157L252.6 164L209.3 139zM88.1 77L147 111L134.8 118L76 84zM153.9 115L195.5 139L183.3 146L141.8 122z" /></svg>
+          <div class="container">
+            <header class="section-header">
+              <h2 id="features-title">A full PDF editor, without the subscription.</h2>
+              <p>An open-source, free alternative to Adobe Acrobat, Foxit and PDF Expert.</p>
+            </header>
+            <ul class="feature-ink" role="list">
+              <li data-tone="red"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" /><path d="m9 12 2 2 4-4" /></svg></span><h3>Free to use</h3><p>Every tool is included. There is no trial period and no subscription.</p></li>
+              <li data-tone="green"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg></span><h3>Private by design</h3><p>PDFs are processed on your device. They are uploaded only if you save them to your cloud.</p></li>
+              <li data-tone="blue"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span><h3>Runs in your browser</h3><p>Open a tab and drop in a file. There is nothing to install or update.</p></li>
+              <li data-tone="amber"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="m5 11-3 3" /><path d="m5 17-3-3h10" /></svg></span><h3>Out to Office files</h3><p>Export to Word, Excel or PowerPoint, with headings, lists and tables in place.</p></li>
+              <li data-tone="purple"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M9 10h6" /><path d="M12 13V7" /><path d="M9 17h6" /></svg></span><h3>Compare versions</h3><p>See two PDFs side by side, with every added, removed and changed word marked.</p></li>
+              <li data-tone="teal"><span class="fi-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m18 16 4-4-4-4" /><path d="m6 8-4 4 4 4" /><path d="m14.5 4-5 16" /></svg></span><h3>Open source</h3><p>The code is public on <a href="https://github.com/HeyPuter/everything" target="_blank" rel="noopener">GitHub<span class="sr-only"> (opens in a new tab)</span></a>. Read it, run it yourself, or help improve it.</p></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section" id="faq" aria-labelledby="faq-title">
+          <div class="container faq">
+            <header class="section-header">
+              <h2 id="faq-title">Questions, answered.</h2>
+              <p>The short version: it is free, it needs no account, and your PDFs stay with you.</p>
+            </header>
+            <div class="faq-list">
+              <details class="faq-item">
+                <summary><h3>Is PDF Editor really free?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Yes. Every tool is free to use, with no trial period and no subscription, and nothing is stamped on your pages.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Are my PDFs uploaded to a server?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>No. PDFs are opened and edited in your browser, on your own device. A file is uploaded only when you choose to save it to your Puter account.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Do I need an account?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>No. You can open, edit, sign, print and download a PDF without signing in. With a free Puter account you can also save PDFs to your own cloud and open them on any device.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Can I change the text that is already in a PDF?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Yes. Double-click a paragraph and type, and its lines wrap again as you go. If the PDF does not include all the letters you need, a similar font is used. A scanned page is a picture, so its text can be searched and copied after text recognition, but not retyped.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Does redaction really remove the text?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Yes. When you apply redactions, the text and the parts of pictures under each mark are taken out of the file, not just covered with a black box. You can remove hidden information, such as metadata and attachments, in the same step.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>How can I sign a PDF?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Draw your signature, type it or upload a picture of it, then place it on the page. You can also sign with a digital ID (a .pfx or .p12 file), which lets others check that the PDF has not changed since.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>What can I turn a PDF into?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Word, Excel, PowerPoint, RTF, HTML and plain text files, and PNG or JPEG pictures of its pages. Pages with a complex layout can look different in Word or PowerPoint. Pictures can be turned into a PDF too.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Does it work on phones and tablets?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Yes. The interface adapts to phones, tablets and large screens, and works with touch, mouse and keyboard.</p>
+              </details>
+              <details class="faq-item">
+                <summary><h3>Is PDF Editor open source?</h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="M12 5v14" /></svg></summary>
+                <p>Yes. PDF Editor is released under the GNU AGPL v3.0 license, and its source code is available on <a href="https://github.com/HeyPuter/everything" target="_blank" rel="noopener">GitHub<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section-cta" aria-labelledby="cta-title">
+          <div class="container">
+            <div class="ink cta-ink">
+              <svg class="art cta-art cta-art-left" viewBox="0 0 440 440" aria-hidden="true" focusable="false"><g transform="translate(-34 14) rotate(-9 130 250)"><path class="ln sheet c-red" d="M-70 108H268V520H-70z" /><path class="ln c-red" d="M-38 146h150" style="stroke-width:5px" /><path class="c-amber" d="M66 210.5h126v19H66z" fill="currentColor" opacity="0.4" /><path class="ln c-grey" d="M-38 180H236M-38 200H226M-38 220H236M-38 240H160M-38 280H232M-38 300H236M-38 320H220M-38 340H236M-38 360H120M-38 400H236M-38 420H228M-38 440H180" /><path class="ln sheet c-amber" d="M212 250h74v52l-22 22h-52z" /><path class="ln c-amber" d="M286 302h-22v22M226 268h46M226 282h46M226 296h24" /></g></svg>
+              <svg class="art cta-art cta-art-right" viewBox="0 0 440 440" aria-hidden="true" focusable="false"><g transform="translate(44 -34) rotate(9 310 200)"><path class="ln sheet c-red" d="M176 -60H520V352H176z" /><path class="ln c-red" d="M214 -20H223V36H214zM214 96H223V262H214zM214 253H244V262H214zM304 253H388V262H304zM430 253H470V262H430zM461 -20H470V262H461zM214 -20H470V-11H214zM336 128H343V176H336zM336 214H343V253H336zM223 128H262V135H223zM300 128H461V135H300z" fill="currentColor" fill-opacity="0.28" /><path class="ln thin c-red" d="M214 36V96M218.5 36V96M223 36V96M244 253H304M244 257.5H304M244 262H304" /><path class="ln thin c-red" d="M262 128v-38A38 38 0 0 1 300 128M336 214h-38A38 38 0 0 1 336 176M388 253v-42A42 42 0 0 1 430 253" /><path class="ln thin c-grey" d="M214 270V300M470 270V300" /><path class="ln c-blue" d="M214 292H470M224 287L214 292l10 5M460 287L470 292l-10 5" style="stroke-width:2px" /><path class="fl c-blue" d="M210 288h8v8h-8zM466 288h8v8h-8z" /></g></svg>
+              <img src="./assets/icon-192-DuUprN9S.png" width="80" height="80" alt="" loading="lazy" />
+              <h2 id="cta-title">Open a tab. Drop in a PDF.</h2>
+              <p>No download and no account needed.</p>
+              <a class="button button-primary button-large" href="./?app" data-open-app>Open PDF Editor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <div class="footer-brand">
+            <a class="brand" href="#home"><img src="./assets/icon-64-DkHr9Bzl.png" width="28" height="28" alt="" loading="lazy" /><span class="brand-name">PDF Editor</span></a>
+            <p>Free, open-source PDF editor that runs in your browser.</p>
+            <address>Puter Technologies Inc.<br />PO Box 48361, Vancouver STN Bentall Centre<br />Vancouver, BC V7X 1N8</address>
+          </div>
+          <nav class="footer-nav" aria-label="Footer">
+            <div>
+              <h2>You might also like</h2>
+              <ul role="list">
+                <li><a href="https://documents.puter.com/" target="_blank" rel="noopener">Docs<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://presentation.puter.com/" target="_blank" rel="noopener">Slides<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://spreadsheet.puter.com/" target="_blank" rel="noopener">Sheets<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://notes.puter.com/" target="_blank" rel="noopener">Notes<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://sign.puter.com/" target="_blank" rel="noopener">Signatures<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://office.puter.com/" target="_blank" rel="noopener">Puter Office<span class="sr-only"> (opens in a new tab)</span></a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Project</h2>
+              <ul role="list">
+                <li><a href="https://github.com/HeyPuter/everything" target="_blank" rel="noopener">Source code<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://puter.com/" target="_blank" rel="noopener">Puter<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="#tools">Tools</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#faq">FAQ</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Legal</h2>
+              <ul role="list">
+                <li><a href="https://puter.com/terms" target="_blank" rel="noopener">Terms<span class="sr-only"> (opens in a new tab)</span></a></li>
+                <li><a href="https://puter.com/privacy" target="_blank" rel="noopener">Privacy<span class="sr-only"> (opens in a new tab)</span></a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+        <div class="container footer-legal">
+          <div class="footer-legal-text">
+            <p>&copy; 2026 Puter Technologies Inc.</p>
+            <p>Adobe Acrobat, Foxit, PDF Expert, Microsoft Word, Excel, PowerPoint and other names are trademarks of their respective owners.</p>
+          </div>
+          <fieldset class="theme-switch" data-theme-switch>
+            <legend class="sr-only">Color theme</legend>
+            <label title="System theme"><input class="sr-only" type="radio" name="home-theme" value="system" checked /><span class="theme-option"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></svg><span class="sr-only">System</span></span></label>
+            <label title="Light theme"><input class="sr-only" type="radio" name="home-theme" value="light" /><span class="theme-option"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg><span class="sr-only">Light</span></span></label>
+            <label title="Dark theme"><input class="sr-only" type="radio" name="home-theme" value="dark" /><span class="theme-option"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg><span class="sr-only">Dark</span></span></label>
+          </fieldset>
+        </div>
+      </footer>
+    </div>
+    <div id="app">
+      <div class="boot-splash" aria-hidden="true">
+        <div class="boot-mark"><img src="./icons/icon-192.png" width="56" height="56" alt="" /></div>
+      </div>
+    </div>
+    <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+    <div id="toast" role="status" hidden></div>
+    <script type="application/json" id="app-files">["./assets/main-wLJIp9lb.js","./assets/main-BnS_2XOd.css","./assets/version-BrJswm3b.js","./assets/preload-helper-uBIymjUX.js","./assets/index-52HcbJay.js","./assets/index-BWDW9T73.css","./assets/ui-DKLI0i-2.js","./assets/file-limits-DwtBynYT.js","./assets/editor-DQ6-hl4n.js","./assets/editor-5fwDsHK7.css","./assets/document-p2JRp55P.js","./assets/lib-jtO4Ikpr.js","./assets/annotation-appearance-B40KbOFD.js","./assets/image-pages-ZMDSNqxO.js","./assets/outline-transport-CSlNe3V0.js","./assets/image-codec-DBb7LgWd.js","./assets/unlock-dialog-Ba7tPdnz.js"]</script>
+  
+    <style id="local-only-ui-cleanup">
+      /* Hide only account/cloud/signature controls; do not hide editor panels or ancestors. */
+      #puter-user-menu,
+      button[data-auth], a[data-auth], [role="menuitem"][data-auth] { display:none !important; }
+      .local-hidden-control { display:none !important; }
+    </style>
+    <script>
+      (() => {
+        const pattern = /\b(sign(?:\s*in|\s*out|ature|ing)?|puter|cloud)\b/i;
+        const scan = (root) => {
+          if (!root || root.nodeType !== 1 && root !== document) return;
+          const selector = 'button,a,[role="button"],[role="menuitem"],input[type="button"],input[type="submit"]';
+          const nodes = root === document ? document.querySelectorAll(selector) :
+            (root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll?.(selector) || []);
+          for (const el of nodes) {
+            const text = [el.innerText, el.getAttribute('aria-label'), el.getAttribute('title'), el.value].filter(Boolean).join(' ');
+            if (pattern.test(text)) el.classList.add('local-hidden-control');
+          }
+        };
+        scan(document);
+        new MutationObserver(records => {
+          for (const record of records) for (const node of record.addedNodes) scan(node);
+          scan(document);
+        }).observe(document.documentElement, {childList:true, subtree:true, attributes:true, attributeFilter:['aria-label','title']});
+      })();
+    </script>
+
+  </body>
+</html>

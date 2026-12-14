@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-view="app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Docs</title>
+  <meta name="description" content="A browser-based word processor for real .docx files." />
+  <meta name="theme-color" content="#375f91" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-64.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" sizes="192x192" />
+  <style>
+    /* Hide AI Assistant UI */
+    .as-pane, .as-fab, .as-title-button, [aria-label="Assistant"],
+      .ed-share, .apps-btn, .user-btn, .user-avatar, .rv-ai-toggle, .rv-ai-badge,
+      puter-user-menu, .auth-cta, .canvas-save-status.signed-out, .ed-autosave { display: none !important; }
+  </style>
+  <script>
+    // Always boot the app (no landing page)
+    document.documentElement.dataset.view = 'app';
+    document.title = 'Docs';
+    // Theme bootstrap (kept from original)
+    (() => {
+      const root = document.documentElement;
+      try {
+        const t = localStorage.getItem('documents:theme');
+        if (t === 'light' || t === 'dark') root.dataset.theme = t;
+        else root.dataset.theme = '';
+      } catch {}
+      root.dataset.scheme = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+
+  <script>
+    // Minimal offline stub so boot never depends on the Puter CDN.
+    (function () {
+      if (window.puter) return;
+      window.puter = {
+        env: 'web',
+        auth: {
+          isSignedIn: function () { return Promise.resolve(false); },
+          getUser: function () { return Promise.resolve(null); },
+          signIn: function () { return Promise.reject(new Error('Sign-in disabled')); },
+          signOut: function () { return Promise.resolve(); }
+        },
+        ai: undefined,
+        fs: undefined,
+        kv: undefined,
+        ui: undefined,
+        workers: undefined,
+        exit: function () {}
+      };
+      window.__puterSettled = Promise.resolve(true);
+    })();
+    // file:// cannot load ES modules on iOS Safari
+    if (location.protocol === 'file:') {
+      console.warn('Docs requires HTTP(S). file:// is blocked on iPhone Safari.');
+    }
+  </script>
+
+
+
+  <script type="module" crossorigin src="./assets/app-DScruryC.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/preload-helper-Dx3s4L1r.js">
+  <link rel="modulepreload" crossorigin href="./assets/theme-CEaRAG49.js">
+  <link rel="modulepreload" crossorigin href="./assets/launch-CL0HGX0v.js">
+  <link rel="stylesheet" crossorigin href="./assets/launch-Cv_BnOXv.css">
+</head>
+<body>
+  <noscript><p class="noscript">Docs needs JavaScript to run. Turn it on in your browser to open the app.</p></noscript>
+  <svg class="ico-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <linearGradient id="ico-g-paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0.25" style="stop-color:var(--ico-paper-top)"/><stop offset="1" style="stop-color:var(--ico-paper)"/></linearGradient>
+      <linearGradient id="ico-g-blue-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-blue-soft-top)"/><stop offset="1" style="stop-color:var(--ico-blue-soft)"/></linearGradient>
+      <linearGradient id="ico-g-blue-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-blue-top)"/><stop offset="1" style="stop-color:var(--ico-blue-deep)"/></linearGradient>
+      <linearGradient id="ico-g-green-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-green-soft-top)"/><stop offset="1" style="stop-color:var(--ico-green-soft)"/></linearGradient>
+      <linearGradient id="ico-g-green-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-green-top)"/><stop offset="1" style="stop-color:var(--ico-green-deep)"/></linearGradient>
+      <linearGradient id="ico-g-red-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-red-soft-top)"/><stop offset="1" style="stop-color:var(--ico-red-soft)"/></linearGradient>
+      <linearGradient id="ico-g-red-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-red-top)"/><stop offset="1" style="stop-color:var(--ico-red-deep)"/></linearGradient>
+      <linearGradient id="ico-g-yellow-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-yellow-soft-top)"/><stop offset="1" style="stop-color:var(--ico-yellow-soft)"/></linearGradient>
+      <linearGradient id="ico-g-yellow-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-yellow-top)"/><stop offset="1" style="stop-color:var(--ico-yellow-deep)"/></linearGradient>
+      <linearGradient id="ico-g-amber-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-amber-soft-top)"/><stop offset="1" style="stop-color:var(--ico-amber-soft)"/></linearGradient>
+      <linearGradient id="ico-g-amber-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-amber-top)"/><stop offset="1" style="stop-color:var(--ico-amber-deep)"/></linearGradient>
+      <linearGradient id="ico-g-purple-soft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-glass-rim)"/><stop offset="0.3" style="stop-color:var(--ico-purple-soft-top)"/><stop offset="1" style="stop-color:var(--ico-purple-soft)"/></linearGradient>
+      <linearGradient id="ico-g-purple-solid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ico-purple-top)"/><stop offset="1" style="stop-color:var(--ico-purple-deep)"/></linearGradient>
+    </defs>
+  </svg>
+  <div id="app" class="app">
+    <div class="boot-splash" id="boot-splash" aria-hidden="true">
+      <div class="boot-mark">
+        <img src="./icons/icon-192.png" width="64" height="64" alt="" />
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="app-files">["./assets/main-DdvDq5GE.js","./assets/preload-helper-Dx3s4L1r.js","./assets/launch-CL0HGX0v.js","./assets/launch-Cv_BnOXv.css","./assets/theme-CEaRAG49.js","./assets/puter-Bp2atYOR.js","./assets/text-D-IPitsL.js","./assets/clipboard-fragment-C63c5Ukt.js","./assets/rolldown-runtime-hePW80VL.js","./assets/model-DsOz6Eh7.js","./assets/text-limits-Dnexe2wk.js","./assets/errors-jix0zlrc.js","./assets/docx-xml-FW3NnwGr.js","./assets/package-part-paths-DuLvMhr0.js","./assets/browser-DootpH3Y.js","./assets/docx-drawing-style-DLzcGiSJ.js","./assets/colors-CAOTi1Yf.js","./assets/tiff-images-CbgVENAt.js","./assets/tiff-worker-vavw8ARO.js","./assets/binary-BBQAevHb.js","./assets/image-Djy7yljJ.js","./assets/backgrounds-D9S5YYw7.js","./assets/docx-compatibility-DolOFBsO.js","./assets/list-numerals-DaUoxsKa.js","./assets/rtl-paragraph-DqmVLHnQ.js","./assets/page-numbering-C55S8fjv.js","./assets/docx-page-fields-9cOlp5Ca.js","./assets/table-formula-1U94sm75.js","./assets/generated-fields-DgbWRi-6.js","./assets/merge-fields-BQux_Y9E.js","./assets/engine-02CJDaqy.js","./assets/engine-SJ95m-it.css","./assets/icons-C95fLeOb.js","./assets/command-icons-DuliZmln.js","./assets/editor-BQWrVIsH.js","./assets/editor-BaKSNrnX.css","./assets/modal-D5LkjCST.js","./assets/color-palette-C0sS06Jc.js","./assets/mail-merge-model-Caei_64u.js","./assets/importers-BR2WcAb2.js","./assets/drawing-xml-g5wUZy6F.js","./assets/picture-processing-7o7kQSuN.js","./assets/protocol-DmA37qAf.js","./assets/engine-chunk-kOF4l9rj.js","./assets/open-document-rRrj7ISf.js","./assets/page-reference-refresh-YX8SX20Z.js","./assets/canvas-editor-MVyTCaT0.js","./assets/page-lookup-By_3eOpB.js"]</script>
+</body>
+</html>

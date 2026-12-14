@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-view="app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Sheets</title>
+  <meta name="description" content="Browser spreadsheet for Excel .xlsx files." />
+  <meta name="theme-color" content="#356d49" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <style>
+    .apps-btn, .user-btn, .account-button, .ai-panel, #ai-panel,
+    puter-user-menu, .auth-view, .cloud-banner,
+    [data-testid*="sign-in"], [data-testid*="signin"],
+    [class*="sign-in"], [class*="signin"], [class*="auth-button"] {
+      display: none !important;
+    }
+    /* Hide remaining Puter sign-in controls and sign-in-to-save notices. */
+    .puter-login-hidden { display: none !important; }
+  </style>
+  <script>
+    document.documentElement.dataset.view = 'app';
+    // Minimal Puter stub so the app boots offline without login/AI/cloud.
+    (function () {
+      if (window.puter) return;
+      var auth = {
+        isSignedIn: function () { return Promise.resolve(false); },
+        getUser: function () { return Promise.resolve(null); },
+        signIn: function () { return Promise.reject(Object.assign(new Error('Sign-in disabled'), { code: 'disabled' })); },
+        signOut: function () { return Promise.resolve(); }
+      };
+      window.puter = {
+        env: 'web',
+        auth: auth,
+        ai: undefined,
+        fs: undefined,
+        kv: undefined,
+        ui: undefined,
+        workers: undefined,
+        exit: function () {}
+      };
+      window.__puterSettled = Promise.resolve(true);
+    })();
+    (function (root) {
+      var theme = 'system';
+      try {
+        var saved = localStorage.getItem('spreadsheet:theme');
+        if (saved === 'light' || saved === 'dark') theme = saved;
+      } catch (e) {}
+      root.dataset.theme = theme;
+      var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      root.dataset.scheme = dark ? 'dark' : 'light';
+    })(document.documentElement);
+  </script>
+
+  <script>
+    (function () {
+      var isLoginText = function (value) {
+        value = (value || '').replace(/\s+/g, ' ').trim();
+        return /登录\s*Puter|登录以(?:保存|保持)|登录即可保存|登录后保存|Sign in to Puter|Sign in to save/i.test(value);
+      };
+      function clean(root) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('button,a,[role="button"],p,span,div').forEach(function (el) {
+          if (el.children.length > 0 && !el.matches('button,a,[role="button"]')) return;
+          if (isLoginText(el.textContent)) el.classList.add('puter-login-hidden');
+        });
+      }
+      function start() {
+        clean(document);
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            record.addedNodes.forEach(function (node) {
+              if (node.nodeType === 1) clean(node);
+              else if (node.nodeType === 3 && isLoginText(node.nodeValue) && node.parentElement) {
+                node.parentElement.classList.add('puter-login-hidden');
+              }
+            });
+          });
+        }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+      else start();
+    })();
+  </script>
+  <script type="module" crossorigin src="./assets/app-BOa3WHCP.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/launch-CJYT802Z.js">
+  <link rel="stylesheet" crossorigin href="./assets/launch-CYRVCqOS.css">
+</head>
+<body>
+  <noscript><p>Sheets needs JavaScript to run.</p></noscript>
+  <div id="app"></div>
+  <script type="application/json" id="app-files">["./assets/main-Ca55M-8A.js","./assets/main-CGTdLNES.css","./assets/data-model-metadata-P9chj6ev.js","./assets/format-fT2SpM_K.js","./assets/launch-CJYT802Z.js","./assets/launch-CYRVCqOS.css","./assets/refs-C7dyVW2u.js","./assets/filetypes-CjFGg0fZ.js","./assets/sha2-DpiB59Fm.js","./assets/xlsx-data-model-BdUpkOeA.js","./assets/xlsx-export-styles-CXe2rQa2.js","./assets/data-model-evaluate-CDQ3vS_r.js","./assets/native-pivot-layout-BXc7qV3n.js","./assets/native-pivot-cache-CORiAMUv.js","./assets/native-pivot-commit-DaxWuj4X.js","./assets/xlfn-_K8bH6lA.js","./assets/native-pivots-Dcmr4j7i.js","./assets/print-settings-oTZgwtXU.js","./assets/sheet-selection-BXn3T_nG.js","./assets/xlsx-external-workbooks-CplWQkoc.js"]</script>
+</body>
+</html>

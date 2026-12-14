@@ -1,0 +1,1 @@
+var e=[`.xlsx`,`.xlsm`,`.xls`,`.xltx`,`.xltm`,`.csv`,`.tsv`,`.txt`,`.ods`,`.numbers`,`.xlsb`,`.fods`];function t(t){let n=String(t||``).toLowerCase();return e.some(e=>n.endsWith(e))}var n=e=>(e?.code===`unreadable`||e?.code===`too-large`)&&e.message?e.message:null;export{n,t as r,e as t};
